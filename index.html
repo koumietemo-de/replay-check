@@ -130,6 +130,90 @@ function loadMatch(file) {
     }
   });
 }
+setInterval(() => {
+  if (!ytReady || !yt.getCurrentTime) return;
+  if (!dur) { dur = yt.getDuration(); if (dur) { sk.max = dur; document.getElementById('tDur').textContent = fmt(dur); drawMarkers(); } }
+  let cur = yt.getCurrentTime();
+  sk.value = cur;
+  document.getElementById('tCur').textContent = fmt(cur) + ' (' + Math.round(cur * 60) + 'F)';
+}, 100);
+
+sk.oninput = () => { if (ytReady) yt.seekTo(Number(sk.value), true); };
+
+function drawMarkers() {
+  let bar = document.getElementById('mkBar'), chips = document.getElementById('mkChips');
+  bar.innerHTML = ''; chips.innerHTML = '';
+  if (!dur) return;
+  markers.forEach((m, i) => {
+    let dot = document.createElement('div');
+    dot.className = 'dot round';
+    dot.style.left = ((m.time / dur) * 100) + '%';
+    bar.appendChild(dot);
+    let c = document.createElement('span');
+    c.className = 'mk-chip';
+    c.textContent = '#' + (i + 1) + ' ' + fmt(m.time).slice(0,5);
+    c.onclick = () => { if (ytReady) yt.seekTo(m.time, true); };
+    chips.appendChild(c);
+  });
+}
+
+function jumpMk(dir) {
+  if (!ytReady || !markers.length) return;
+  let cur = yt.getCurrentTime();
+  let target = dir > 0 ? markers.find(m => m.time > cur + 0.5) : markers.slice().reverse().find(m => m.time < cur - 0.8);
+  if (target) yt.seekTo(target.time, true);
+}
+
+function playPause() { if (ytReady) (yt.getPlayerState() === 1) ? yt.pauseVideo() : yt.playVideo(); }
+function step(d) { if (ytReady) { yt.pauseVideo(); yt.seekTo(Math.max(0, Math.min(dur, yt.getCurrentTime() + d / 60)), true); } }
+function skip(s) { if (ytReady) yt.seekTo(Math.max(0, Math.min(dur, yt.getCurrentTime() + s)), true); }
+function toggleLoop() { isLoop = !isLoop; document.getElementById('lBtn').classList.toggle('grn', isLoop); }
+function spd() { sIdx = (sIdx + 1) % 3; if (ytReady) yt.setPlaybackRate(spds[sIdx]); document.getElementById('sBtn').textContent = spds[sIdx] + 'x'; }
+function fmt(s) {
+  if (isNaN(s)) return '00:00.00';
+  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(Math.floor(s%60)).padStart(2,'0') + '.' + String(Math.floor((s%1)*100)).padStart(2,'0');
+}
+function openM(id) {
+  if (id === 'mMod') { if (ytReady) { yt.pauseVideo(); pTime = yt.getCurrentTime(); } document.getElementById('mTime').textContent = fmt(pTime); }
+  document.getElementById(id).style.display = 'flex';
+}
+function closeM(id) { document.getElementById(id).style.display = 'none'; }
+function addT() {
+  let val = document.getElementById('tTxt').value.trim();
+  if (val) { tasks.push({t:val, d:false}); drawT(); }
+  document.getElementById('tTxt').value = ''; closeM('tMod');
+}
+function drawT() {
+  let el = document.getElementById('tList'); el.innerHTML = '';
+  tasks.forEach((x, i) => {
+    let d = document.createElement('div'); d.className = 'item';
+    let sp = document.createElement('span'); sp.textContent = x.t; if (x.d) sp.className = 'done';
+    let b1 = document.createElement('button'); b1.className = 'sm' + (x.d ? ' grn' : ''); b1.textContent = x.d ? '✓' : '未';
+    b1.onclick = () => { x.d = !x.d; drawT(); };
+    let b2 = document.createElement('button'); b2.className = 'sm'; b2.textContent = '削除';
+    b2.onclick = () => { tasks.splice(i, 1); drawT(); };
+    let box = document.createElement('div'); box.append(b1, ' ', b2); d.append(sp, box); el.appendChild(d);
+  });
+  localStorage.setItem('sf6_t', JSON.stringify(tasks));
+}
+function addM() {
+  let val = document.getElementById('mTxt').value.trim();
+  if (val) { memos.push({t:pTime, m:val}); memos.sort((a,b) => a.t - b.t); drawM(); }
+  document.getElementById('mTxt').value = ''; closeM('mMod');
+}
+function drawM() {
+  let el = document.getElementById('mList'); el.innerHTML = '';
+  memos.forEach((x, i) => {
+    let d = document.createElement('div'); d.className = 'item';
+    let b = document.createElement('span'); b.className = 'badge'; b.textContent = '▶ ' + fmt(x.t);
+    b.onclick = () => { if (ytReady) { yt.seekTo(x.t, true); yt.pauseVideo(); } };
+    let sp = document.createElement('span'); sp.style.flex = '1'; sp.textContent = x.m;
+    let del = document.createElement('button'); del.className = 'sm'; del.textContent = '削除';
+    del.onclick = () => { memos.splice(i, 1); drawM(); };
+    d.append(b, sp, del); el.appendChild(d);
+  });
+  localStorage.setItem('sf6_m_' + curMatchFile, JSON.stringify(memos));
+}
 function exp() {
   let a = document.createElement('a');
   a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({tasks:tasks, memos:memos}));
