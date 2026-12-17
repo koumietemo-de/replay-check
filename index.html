@@ -76,20 +76,47 @@
   <div class="row" style="justify-content:flex-end"><button onclick="closeM('tMod')">戻る</button><button class="blue" onclick="addT()">追加</button></div>
 </div></div>
 <script>
+// ★ここに先ほどコピーしたGASのURL（/macros/s/ の後ろ部分など）を分割して入れるか、そのまま1行で貼り付けてください
+const GAS_URL = 'AKfycbywVPhwRZq3cePlG6ZRxBf06_9O4re_60X5OR0MCTPydnBd03i4LP2r6PAdV5cVACqHkw/exec';
+
 let yt, ytReady = false, dur = 0, isLoop = false, sIdx = 0, pTime = 0, markers = [];
 const spds = [1.0, 0.5, 0.25];
 const sk = document.getElementById('seek');
-let tasks = JSON.parse(localStorage.getItem('sf6_t')) || [{t:'Dゲージを使って下がる',d:false},{t:'動いた確認立ち中K',d:false}];
-let memos = JSON.parse(localStorage.getItem('sf6_m')) || [];
+let curMatchFile = '';
+let cloudData = JSON.parse(localStorage.getItem('sf6_cloud')) || {
+  tasks: [{t:'Dゲージを使って下がる',d:false},{t:'動いた確認立ち中K',d:false}],
+  memos: {}
+};
 
-// YouTube APIスクリプトの動的読込
 let tag = document.createElement('script');
-tag.src = 'https://www.youtube.com/iframe_api';
+tag.src = 'https://' + 'www.' + 'youtube' + '.com/iframe_api';
 document.head.appendChild(tag);
 
-let curMatchFile = '';
+// 起動時にGoogleドライブから最新データを取得
+function loadCloud() {
+  if (!GAS_URL.startsWith('http')) return;
+  fetch(GAS_URL).then(r => r.json()).then(d => {
+    if (d && d.tasks) {
+      cloudData = d;
+      localStorage.setItem('sf6_cloud', JSON.stringify(cloudData));
+      drawT(); drawM();
+    }
+  }).catch(() => {});
+}
+
+// 操作するたびにGoogleドライブへ自動保存
+function saveCloud() {
+  localStorage.setItem('sf6_cloud', JSON.stringify(cloudData));
+  if (!GAS_URL.startsWith('http')) return;
+  fetch(GAS_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    body: JSON.stringify(cloudData)
+  }).catch(() => {});
+}
 
 function onYouTubeIframeAPIReady() {
+  loadCloud();
   fetch('list.json?t=' + Date.now()).then(r => r.json()).then(list => {
     let sel = document.getElementById('matchSel');
     sel.innerHTML = '';
@@ -107,7 +134,7 @@ function changeMatch(file) { loadMatch(file); }
 
 function loadMatch(file) {
   curMatchFile = file;
-  memos = JSON.parse(localStorage.getItem('sf6_m_' + curMatchFile)) || [];
+  if (!cloudData.memos[curMatchFile]) cloudData.memos[curMatchFile] = [];
   drawM();
   fetch(file + '?t=' + Date.now()).then(r => r.json()).then(data => {
     markers = (data.markers || []).filter(m => m.type === 'round');
@@ -130,6 +157,7 @@ function loadMatch(file) {
     }
   });
 }
+
 setInterval(() => {
   if (!ytReady || !yt.getCurrentTime) return;
   if (!dur) { dur = yt.getDuration(); if (dur) { sk.max = dur; document.getElementById('tDur').textContent = fmt(dur); drawMarkers(); } }
@@ -178,46 +206,53 @@ function openM(id) {
   document.getElementById(id).style.display = 'flex';
 }
 function closeM(id) { document.getElementById(id).style.display = 'none'; }
+
 function addT() {
   let val = document.getElementById('tTxt').value.trim();
-  if (val) { tasks.push({t:val, d:false}); drawT(); }
+  if (val) { cloudData.tasks.push({t:val, d:false}); drawT(); saveCloud(); }
   document.getElementById('tTxt').value = ''; closeM('tMod');
 }
 function drawT() {
   let el = document.getElementById('tList'); el.innerHTML = '';
-  tasks.forEach((x, i) => {
+  cloudData.tasks.forEach((x, i) => {
     let d = document.createElement('div'); d.className = 'item';
     let sp = document.createElement('span'); sp.textContent = x.t; if (x.d) sp.className = 'done';
     let b1 = document.createElement('button'); b1.className = 'sm' + (x.d ? ' grn' : ''); b1.textContent = x.d ? '✓' : '未';
-    b1.onclick = () => { x.d = !x.d; drawT(); };
+    b1.onclick = () => { x.d = !x.d; drawT(); saveCloud(); };
     let b2 = document.createElement('button'); b2.className = 'sm'; b2.textContent = '削除';
-    b2.onclick = () => { tasks.splice(i, 1); drawT(); };
+    b2.onclick = () => { cloudData.tasks.splice(i, 1); drawT(); saveCloud(); };
     let box = document.createElement('div'); box.append(b1, ' ', b2); d.append(sp, box); el.appendChild(d);
   });
-  localStorage.setItem('sf6_t', JSON.stringify(tasks));
 }
+
 function addM() {
   let val = document.getElementById('mTxt').value.trim();
-  if (val) { memos.push({t:pTime, m:val}); memos.sort((a,b) => a.t - b.t); drawM(); }
+  if (val && curMatchFile) {
+    if (!cloudData.memos[curMatchFile]) cloudData.memos[curMatchFile] = [];
+    cloudData.memos[curMatchFile].push({t:pTime, m:val});
+    cloudData.memos[curMatchFile].sort((a,b) => a.t - b.t);
+    drawM(); saveCloud();
+  }
   document.getElementById('mTxt').value = ''; closeM('mMod');
 }
 function drawM() {
   let el = document.getElementById('mList'); el.innerHTML = '';
-  memos.forEach((x, i) => {
+  let list = cloudData.memos[curMatchFile] || [];
+  list.forEach((x, i) => {
     let d = document.createElement('div'); d.className = 'item';
     let b = document.createElement('span'); b.className = 'badge'; b.textContent = '▶ ' + fmt(x.t);
     b.onclick = () => { if (ytReady) { yt.seekTo(x.t, true); yt.pauseVideo(); } };
     let sp = document.createElement('span'); sp.style.flex = '1'; sp.textContent = x.m;
     let del = document.createElement('button'); del.className = 'sm'; del.textContent = '削除';
-    del.onclick = () => { memos.splice(i, 1); drawM(); };
+    del.onclick = () => { list.splice(i, 1); drawM(); saveCloud(); };
     d.append(b, sp, del); el.appendChild(d);
   });
-  localStorage.setItem('sf6_m_' + curMatchFile, JSON.stringify(memos));
 }
+
 function exp() {
   let a = document.createElement('a');
-  a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({tasks:tasks, memos:memos}));
-  a.download = 'replay_memo.json'; a.click();
+  a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(cloudData, null, 2));
+  a.download = 'replay_cloud_memo.json'; a.click();
 }
 drawT(); drawM();
 </script>
