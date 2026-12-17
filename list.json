@@ -1,5 +1,9 @@
 [
   {
+    "title": "GeminiTest2",
+    "file": "data/GeminiTest2.json"
+  },
+  {
     "title": "geminitest",
     "file": "data/geminitest.json"
   }
