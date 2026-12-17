@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>リプレイチェック(YouTube版)</title>
+<style>
+  body { margin:0; padding:10px; background:#121212; color:#f0f0f0; font-family:sans-serif; font-size:14px; }
+  .vid-wrap { position:relative; width:100%; padding-top:56.25%; background:#000; border-radius:8px; overflow:hidden; margin-bottom:8px; }
+  #player { position:absolute; inset:0; width:100%; height:100%; }
+  .card { background:#1e1e1e; padding:10px; border-radius:8px; margin-bottom:8px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .seek-wrap { position:relative; width:100%; height:24px; display:flex; align-items:center; margin:4px 0; }
+  input[type=range] { width:100%; margin:0; accent-color:#e67e22; position:relative; z-index:2; background:transparent; }
+  #mkBar { position:absolute; left:0; right:0; top:10px; height:4px; pointer-events:none; z-index:1; }
+  .dot.round { position:absolute; top:-6px; width:4px; height:16px; background:#ff3d00; border-radius:2px; transform:translateX(-50%); }
+  .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:6px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1.5fr; gap:6px; margin-bottom:8px; }
+  button { background:#1e1e1e; color:#fff; border:1px solid #333; border-radius:6px; padding:10px 4px; font-weight:bold; font-size:13px; }
+  .blue { background:#2980b9; border-color:#2980b9; }
+  .org { background:#e67e22; border-color:#e67e22; }
+  .grn { background:#27ae60; border-color:#27ae60; }
+  .cyan { background:#00838f; border-color:#00838f; }
+  .item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-top:1px solid #333; gap:8px; }
+  .done { text-decoration:line-through; color:#888; }
+  .sm { padding:4px 8px; font-size:12px; }
+  .badge { background:#333; color:#e67e22; padding:3px 6px; border-radius:4px; font-family:monospace; }
+  .mk-list { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; }
+  .mk-chip { background:#2c2c2c; border:1px solid #ff3d00; color:#ff7043; padding:4px 8px; border-radius:12px; font-size:12px; white-space:nowrap; }
+  .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); justify-content:center; align-items:center; padding:16px; z-index:10; }
+  .mbody { background:#1e1e1e; width:100%; max-width:400px; padding:16px; border-radius:8px; }
+  .mbody input { width:100%; box-sizing:border-box; padding:10px; margin:10px 0; background:#121212; border:1px solid #333; color:#fff; font-size:16px; }
+</style>
+</head>
+<body>
+<select id="matchSel" onchange="changeMatch(this.value)" style="width:100%;padding:10px;margin-bottom:8px;background:#1e1e1e;color:#fff;border:1px solid #333;border-radius:6px;font-size:14px;font-weight:bold;"></select>
+<div class="vid-wrap"><div id="player"></div></div>
+
+<div class="card">
+  <div class="row"><span id="tCur">00:00.00 (0F)</span><span id="mkStatus" style="font-size:12px;color:#ff7043"></span><span id="tDur">00:00.00</span></div>
+  <div class="seek-wrap"><div id="mkBar"></div><input type="range" id="seek" value="0" min="0" step="0.01"></div>
+  <div id="mkChips" class="mk-list"></div>
+</div>
+
+<div class="grid4">
+  <button onclick="skip(-2)">◀ 2秒</button>
+  <button onclick="step(-1)">◀ 1コマ</button>
+  <button id="pBtn" class="blue" onclick="playPause()">▶ 再生</button>
+  <button onclick="step(1)">1コマ ▶</button>
+</div>
+
+<div class="grid3">
+  <button class="cyan" onclick="jumpMk(-1)">⏮ 前場面</button>
+  <button class="cyan" onclick="jumpMk(1)">次場面 ⏭</button>
+  <button class="org" onclick="openM('mMod')">✎ ミスをメモ</button>
+</div>
+
+<div class="grid3">
+  <button id="lBtn" onclick="toggleLoop()">🔁 ループ</button>
+  <button id="sBtn" onclick="spd()">1.0x</button>
+  <button class="sm" onclick="exp()">メモJSON出力</button>
+</div>
+
+<div class="card"><div class="row" style="margin-bottom:6px"><b>☆ 現在の課題</b><button class="sm" onclick="openM('tMod')">＋ 追加</button></div><div id="tList"></div></div>
+<div class="card"><div class="row" style="margin-bottom:6px"><b>📝 ミスメモ</b></div><div id="mList"></div></div>
+
+<div id="mMod" class="modal"><div class="mbody">
+  <div><b id="mTime">00:00.00</b> のミスをメモ</div>
+  <input type="text" id="mTxt" placeholder="例：対空が出ずに飛びを通された">
+  <div class="row" style="justify-content:flex-end"><button onclick="closeM('mMod')">戻る</button><button class="org" onclick="addM()">保存</button></div>
+</div></div>
+
+<div id="tMod" class="modal"><div class="mbody">
+  <div><b>新しい課題を追加</b></div>
+  <input type="text" id="tTxt" placeholder="例：Dゲージを使って下がる">
+  <div class="row" style="justify-content:flex-end"><button onclick="closeM('tMod')">戻る</button><button class="blue" onclick="addT()">追加</button></div>
+</div></div>
+<script>
+let yt, ytReady = false, dur = 0, isLoop = false, sIdx = 0, pTime = 0, markers = [];
+const spds = [1.0, 0.5, 0.25];
+const sk = document.getElementById('seek');
+let tasks = JSON.parse(localStorage.getItem('sf6_t')) || [{t:'Dゲージを使って下がる',d:false},{t:'動いた確認立ち中K',d:false}];
+let memos = JSON.parse(localStorage.getItem('sf6_m')) || [];
+
+// YouTube APIスクリプトの動的読込
+let tag = document.createElement('script');
+tag.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(tag);
+
+let curMatchFile = '';
+
+function onYouTubeIframeAPIReady() {
+  fetch('list.json?t=' + Date.now()).then(r => r.json()).then(list => {
+    let sel = document.getElementById('matchSel');
+    sel.innerHTML = '';
+    list.forEach(item => {
+      let opt = document.createElement('option');
+      opt.value = item.file;
+      opt.textContent = item.title;
+      sel.appendChild(opt);
+    });
+    if (list.length > 0) loadMatch(list[0].file);
+  }).catch(() => { document.getElementById('mkStatus').textContent = 'list.json未検出'; });
+}
+
+function changeMatch(file) { loadMatch(file); }
+
+function loadMatch(file) {
+  curMatchFile = file;
+  memos = JSON.parse(localStorage.getItem('sf6_m_' + curMatchFile)) || [];
+  drawM();
+  fetch(file + '?t=' + Date.now()).then(r => r.json()).then(data => {
+    markers = (data.markers || []).filter(m => m.type === 'round');
+    document.getElementById('mkStatus').textContent = '赤マーカー:' + markers.length + '件';
+    if (!yt) {
+      yt = new YT.Player('player', {
+        videoId: data.youtube_id,
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+        events: {
+          onReady: () => { ytReady = true; dur = yt.getDuration(); sk.max = dur; document.getElementById('tDur').textContent = fmt(dur); drawMarkers(); },
+          onStateChange: e => {
+            document.getElementById('pBtn').textContent = (e.data === 1) ? '⏸ 停止' : '▶ 再生';
+            if (e.data === 0 && isLoop) { yt.seekTo(0); yt.playVideo(); }
+          }
+        }
+      });
+    } else if (ytReady) {
+      yt.loadVideoById(data.youtube_id);
+      setTimeout(() => { dur = yt.getDuration(); sk.max = dur; document.getElementById('tDur').textContent = fmt(dur); drawMarkers(); }, 1000);
+    }
+  });
+}
+function exp() {
+  let a = document.createElement('a');
+  a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({tasks:tasks, memos:memos}));
+  a.download = 'replay_memo.json'; a.click();
+}
+drawT(); drawM();
+</script>
+</body>
+</html>
