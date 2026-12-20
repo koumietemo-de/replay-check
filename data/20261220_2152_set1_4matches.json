@@ -1,0 +1,22 @@
+{
+  "video_file": "cut_20261220_2152_set1_4matches.mp4",
+  "youtube_id": "x7aT3syWiYQ",
+  "fps": 60.00023262371199,
+  "markers": [
+    {
+      "time": 470.0,
+      "label": "大ダメージ",
+      "type": "damage"
+    },
+    {
+      "time": 562.5,
+      "label": "大ダメージ",
+      "type": "damage"
+    },
+    {
+      "time": 746.0,
+      "label": "大ダメージ",
+      "type": "damage"
+    }
+  ]
+}
