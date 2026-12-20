@@ -14,6 +14,7 @@
   input[type=range] { width:100%; margin:0; accent-color:#e67e22; position:relative; z-index:2; background:transparent; }
   #mkBar { position:absolute; left:0; right:0; top:10px; height:4px; pointer-events:none; z-index:1; }
   .dot.round { position:absolute; top:-6px; width:4px; height:16px; background:#ff3d00; border-radius:2px; transform:translateX(-50%); }
+　.dot.damage { position:absolute; top:-4px; width:4px; height:12px; background:#00e5ff; border-radius:2px; transform:translateX(-50%); }
   .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:6px; }
   .grid3 { display:grid; grid-template-columns:1fr 1fr 1.5fr; gap:6px; margin-bottom:8px; }
   button { background:#1e1e1e; color:#fff; border:1px solid #333; border-radius:6px; padding:10px 4px; font-weight:bold; font-size:13px; }
@@ -137,8 +138,8 @@ function loadMatch(file) {
   if (!cloudData.memos[curMatchFile]) cloudData.memos[curMatchFile] = [];
   drawM();
   fetch(file + '?t=' + Date.now()).then(r => r.json()).then(data => {
-    markers = (data.markers || []).filter(m => m.type === 'round');
-    document.getElementById('mkStatus').textContent = '赤マーカー:' + markers.length + '件';
+markers = data.markers || [];
+document.getElementById('mkStatus').textContent = 'マーカー:' + markers.length + '件';
     if (!yt) {
       yt = new YT.Player('player', {
         videoId: data.youtube_id,
@@ -172,14 +173,26 @@ function drawMarkers() {
   let bar = document.getElementById('mkBar'), chips = document.getElementById('mkChips');
   bar.innerHTML = ''; chips.innerHTML = '';
   if (!dur) return;
-  markers.forEach((m, i) => {
+  let matchCount = 0;
+  markers.forEach(m => {
+    let isRound = (m.type === 'round');
     let dot = document.createElement('div');
-    dot.className = 'dot round';
+    dot.className = 'dot ' + (isRound ? 'round' : 'damage');
     dot.style.left = ((m.time / dur) * 100) + '%';
     bar.appendChild(dot);
+
     let c = document.createElement('span');
     c.className = 'mk-chip';
-    c.textContent = '#' + (i + 1) + ' ' + fmt(m.time).slice(0,5);
+    if (isRound) {
+      matchCount++;
+      c.style.color = '#ff7043';
+      c.style.borderColor = '#ff3d00';
+      c.textContent = '試合' + matchCount + ' ' + fmt(m.time).slice(0,5);
+    } else {
+      c.style.color = '#00e5ff';
+      c.style.borderColor = '#00838f';
+      c.textContent = '💥 ' + fmt(m.time).slice(0,5);
+    }
     c.onclick = () => { if (ytReady) yt.seekTo(m.time, true); };
     chips.appendChild(c);
   });
