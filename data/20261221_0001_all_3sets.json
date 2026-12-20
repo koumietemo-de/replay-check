@@ -1,0 +1,32 @@
+{
+  "video_file": "cut_20261221_0001_all_3sets.mp4",
+  "youtube_id": "ozL9lmzgomQ",
+  "fps": 59.99891850601525,
+  "markers": [
+    {
+      "time": 284.51,
+      "label": "カウンター",
+      "type": "damage"
+    },
+    {
+      "time": 288.01,
+      "label": "カウンター",
+      "type": "damage"
+    },
+    {
+      "time": 422.51,
+      "label": "カウンター",
+      "type": "damage"
+    },
+    {
+      "time": 602.26,
+      "label": "カウンター",
+      "type": "damage"
+    },
+    {
+      "time": 706.51,
+      "label": "カウンター",
+      "type": "damage"
+    }
+  ]
+}
