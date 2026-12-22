@@ -173,33 +173,10 @@ setInterval(() => {
 sk.oninput = () => { if (ytReady) yt.seekTo(Number(sk.value), true); };
 
 function drawMarkers() {
-  let bar = document.getElementById('mkBar'), chips = document.getElementById('mkChips');
-  bar.innerHTML = ''; chips.innerHTML = '';
-  if (!dur) return;
-  let matchCount = 0;
-  markers.forEach(m => {
-    let isRound = (m.type === 'round');
-    let dot = document.createElement('div');
-    dot.className = 'dot ' + (isRound ? 'round' : 'damage');
-    dot.style.left = ((m.time / dur) * 100) + '%';
-    bar.appendChild(dot);
-
-    let c = document.createElement('span');
-    c.className = 'mk-chip';
-    if (isRound) {
-      matchCount++;
-      c.style.color = '#ff7043';
-      c.style.borderColor = '#ff3d00';
-      c.textContent = '試合' + matchCount + ' ' + fmt(m.time).slice(0,5);
-    } else {
-      c.style.color = '#00e5ff';
-      c.style.borderColor = '#00838f';
-      c.textContent = '💥 ' + fmt(m.time).slice(0,5);
-    }
-    c.onclick = () => { if (ytReady) yt.seekTo(m.time, true); };
-    chips.appendChild(c);
-  });
+  document.getElementById('mkBar').innerHTML = '';
+  document.getElementById('mkChips').innerHTML = '';
 }
+
 
 function jumpMk(dir) {
   if (!ytReady || !markers.length) return;
