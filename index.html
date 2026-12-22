@@ -40,8 +40,6 @@
 
 <div class="card">
   <div class="row"><span id="tCur">00:00.00 (0F)</span><span id="mkStatus" style="font-size:12px;color:#ff7043"></span><span id="tDur">00:00.00</span></div>
-  <div class="seek-wrap"><div id="mkBar"></div><input type="range" id="seek" value="0" min="0" step="0.01"></div>
-  <div id="mkChips" class="mk-list"></div>
 </div>
 
 <div class="grid5">
@@ -85,7 +83,6 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbywVPhwRZq3cePlG6ZRxBf0
 
 let yt, ytReady = false, dur = 0, isLoop = false, sIdx = 0, pTime = 0, markers = [];
 const spds = [1.0, 0.5, 0.25];
-const sk = document.getElementById('seek');
 let curMatchFile = '';
 let cloudData = JSON.parse(localStorage.getItem('sf6_cloud')) || {
   tasks: [{t:'Dゲージを使って下がる',d:false},{t:'動いた確認立ち中K',d:false}],
@@ -96,7 +93,6 @@ let tag = document.createElement('script');
 tag.src = 'https://' + 'www.' + 'youtube' + '.com/iframe_api';
 document.head.appendChild(tag);
 
-// 起動時にGoogleドライブから最新データを取得
 function loadCloud() {
   if (!GAS_URL.startsWith('http')) return;
   fetch(GAS_URL).then(r => r.json()).then(d => {
@@ -108,7 +104,6 @@ function loadCloud() {
   }).catch(() => {});
 }
 
-// 操作するたびにGoogleドライブへ自動保存
 function saveCloud() {
   localStorage.setItem('sf6_cloud', JSON.stringify(cloudData));
   if (!GAS_URL.startsWith('http')) return;
@@ -141,14 +136,14 @@ function loadMatch(file) {
   if (!cloudData.memos[curMatchFile]) cloudData.memos[curMatchFile] = [];
   drawM();
   fetch(file + '?t=' + Date.now()).then(r => r.json()).then(data => {
-markers = data.markers || [];
-document.getElementById('mkStatus').textContent = 'マーカー:' + markers.length + '件';
+    markers = (data.markers || []).filter(m => m.type === 'round');
+    document.getElementById('mkStatus').textContent = '赤マーカー:' + markers.length + '件';
     if (!yt) {
       yt = new YT.Player('player', {
         videoId: data.youtube_id,
         playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
         events: {
-          onReady: () => { ytReady = true; dur = yt.getDuration(); sk.max = dur; document.getElementById('tDur').textContent = fmt(dur); drawMarkers(); },
+          onReady: () => { ytReady = true; dur = yt.getDuration(); document.getElementById('tDur').textContent = fmt(dur); },
           onStateChange: e => {
             document.getElementById('pBtn').textContent = (e.data === 1) ? '⏸ 停止' : '▶ 再生';
             if (e.data === 0 && isLoop) { yt.seekTo(0); yt.playVideo(); }
@@ -157,26 +152,19 @@ document.getElementById('mkStatus').textContent = 'マーカー:' + markers.leng
       });
     } else if (ytReady) {
       yt.loadVideoById(data.youtube_id);
-      setTimeout(() => { dur = yt.getDuration(); sk.max = dur; document.getElementById('tDur').textContent = fmt(dur); drawMarkers(); }, 1000);
+      setTimeout(() => { dur = yt.getDuration(); document.getElementById('tDur').textContent = fmt(dur); }, 1000);
     }
   });
 }
 
 setInterval(() => {
   if (!ytReady || !yt.getCurrentTime) return;
-  if (!dur) { dur = yt.getDuration(); if (dur) { sk.max = dur; document.getElementById('tDur').textContent = fmt(dur); drawMarkers(); } }
+  if (!dur) { dur = yt.getDuration(); if (dur) { document.getElementById('tDur').textContent = fmt(dur); } }
   let cur = yt.getCurrentTime();
-  sk.value = cur;
   document.getElementById('tCur').textContent = fmt(cur) + ' (' + Math.round(cur * 60) + 'F)';
 }, 100);
 
-sk.oninput = () => { if (ytReady) yt.seekTo(Number(sk.value), true); };
-
-function drawMarkers() {
-  document.getElementById('mkBar').innerHTML = '';
-  document.getElementById('mkChips').innerHTML = '';
-}
-
+function drawMarkers() {}
 
 function jumpMk(dir) {
   if (!ytReady || !markers.length) return;
