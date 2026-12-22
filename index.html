@@ -16,6 +16,7 @@
   .dot.round { position:absolute; top:-6px; width:4px; height:16px; background:#ff3d00; border-radius:2px; transform:translateX(-50%); }
 　.dot.damage { position:absolute; top:-4px; width:4px; height:12px; background:#00e5ff; border-radius:2px; transform:translateX(-50%); }
   .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:6px; }
+  .grid5 { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:6px; }
   .grid3 { display:grid; grid-template-columns:1fr 1fr 1.5fr; gap:6px; margin-bottom:8px; }
   button { background:#1e1e1e; color:#fff; border:1px solid #333; border-radius:6px; padding:10px 4px; font-weight:bold; font-size:13px; }
   .blue { background:#2980b9; border-color:#2980b9; }
@@ -43,12 +44,14 @@
   <div id="mkChips" class="mk-list"></div>
 </div>
 
-<div class="grid4">
+<div class="grid5">
   <button onclick="skip(-2)">◀ 2秒</button>
   <button onclick="step(-1)">◀ 1コマ</button>
   <button id="pBtn" class="blue" onclick="playPause()">▶ 再生</button>
   <button onclick="step(1)">1コマ ▶</button>
+  <button onclick="skip(5)">5秒 ▶</button>
 </div>
+
 
 <div class="grid3">
   <button class="cyan" onclick="jumpMk(-1)">⏮ 前場面</button>
