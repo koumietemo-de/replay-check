@@ -1,0 +1,62 @@
+{
+  "video_file": "cut_StreetFighter6(261222_193439).mp4",
+  "youtube_id": "p-zqmBuGYa4",
+  "fps": 60.000161368838064,
+  "markers": [
+    {
+      "time": 0.0,
+      "label": "ラウンド開始",
+      "type": "round"
+    },
+    {
+      "time": 75.5,
+      "label": "ラウンド開始",
+      "type": "round"
+    },
+    {
+      "time": 140.0,
+      "label": "ラウンド開始",
+      "type": "round"
+    },
+    {
+      "time": 185.75,
+      "label": "ラウンド開始",
+      "type": "round"
+    },
+    {
+      "time": 233.25,
+      "label": "ラウンド開始",
+      "type": "round"
+    },
+    {
+      "time": 284.25,
+      "label": "ラウンド開始",
+      "type": "round"
+    },
+    {
+      "time": 325.0,
+      "label": "ラウンド開始",
+      "type": "round"
+    },
+    {
+      "time": 379.75,
+      "label": "ラウンド開始",
+      "type": "round"
+    },
+    {
+      "time": 445.75,
+      "label": "ラウンド開始",
+      "type": "round"
+    },
+    {
+      "time": 481.25,
+      "label": "ラウンド開始",
+      "type": "round"
+    },
+    {
+      "time": 555.5,
+      "label": "ラウンド開始",
+      "type": "round"
+    }
+  ]
+}
